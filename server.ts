@@ -272,7 +272,10 @@ function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, pathna
       'Content-Length': st.size,
       'Cache-Control': path.extname(file) === '.html' ? 'no-store' : 'no-cache',
     });
-    fs.createReadStream(file).pipe(res);
+    const stream = fs.createReadStream(file);
+    // 读取中途出错（文件被删/权限变化）会抛出未处理的 'error' 事件并使进程崩溃；响应头已发出，直接销毁连接
+    stream.on('error', () => res.destroy());
+    stream.pipe(res);
   });
 }
 
